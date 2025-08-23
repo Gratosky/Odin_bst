@@ -3,6 +3,7 @@ class Node {
     this.value = value;
     this.left = null;
     this.right = null;
+    this.height = 1;
   }
 }
 
@@ -13,31 +14,52 @@ export class BinarySearchTree {
 
   //Method to insert a value to the tree
   insert(value) {
-    const newNode = new Node(value);
+    this.root = this._insertNode(this.root, value);
+  }
 
-    if (this.root === null) {
-      this.root = newNode;
-      return this;
+  //Private method to traverse the tree recursively and place the node on the right position
+  _insertNode(node, value) {
+    if (node === null) {
+      return new Node(value);
     }
 
-    let current = this.root;
-    while (true) {
-      if (value === current.value) return undefined;
-
-      if (value < current.value) {
-        if (current.left === null) {
-          current.left = newNode;
-          return this;
-        }
-        current = current.left;
-      } else {
-        if (current.right === null) {
-          current.right = newNode;
-          return this;
-        }
-        current = current.right;
-      }
+    if (value < node.value) {
+      node.left = this._insertNode(node.left, value);
+    } else if (value > node.value) {
+      node.right = this._insertNode(node.right, value);
+    } else {
+      return node;
     }
+
+    //On way back up te call stack, update height and check balance
+    node.height =
+      1 + Math.max(this.getHeight(node.left), this.getHeight(node.right));
+    const balanceFactor = this.getBalanceFactor(node);
+
+    //Perform rotations to fix imbalances
+    //Left-Left case
+    if (balanceFactor > 1 && value < node.left.value) {
+      return this.rotateRight(node);
+    }
+
+    //Right-Right case
+    if (balanceFactor < -1 && value > node.right.value) {
+      return this.rotateLeft(node);
+    }
+
+    //Left-Right case
+    if (balanceFactor > 1 && value > node.left.value) {
+      node.left = this.rotateLeft(node.left);
+      return this.rotateRight(node);
+    }
+
+    //Right-Left case
+    if (balanceFactor < -1 && value < node.right.value) {
+      node.right = this.rotateRight(node.right);
+      return this.rotateLeft(node);
+    }
+
+    return node;
   }
 
   //Method to find a value in the tree
@@ -128,5 +150,97 @@ export class BinarySearchTree {
     }
     traverse(this.root);
     return results;
+  }
+
+  //Helper to get height of a given node
+  getHeight(node) {
+    if (!node) {
+      return 0;
+    }
+    return node.height;
+  }
+
+  //Helper method to calculate the balance factor
+  getBalanceFactor(node) {
+    if (!node) {
+      return 0;
+    }
+    return this.getHeight(node.left) - this.getHeight(node.right);
+  }
+
+  //Method to rotate tree to right
+  rotateRight(pivot) {
+    let newRoot = pivot.left;
+
+    let temp = newRoot.right;
+
+    newRoot.right = pivot;
+    pivot.left = temp;
+
+    pivot.height =
+      1 + Math.max(this.getHeight(pivot.left), this.getHeight(pivot.right));
+    newRoot.height =
+      1 + Math.max(this.getHeight(newRoot.left), this.getHeight(newRoot.right));
+
+    return newRoot;
+  }
+
+  //Method to rotate tree to the left
+  rotateLeft(pivot) {
+    let newRoot = pivot.right;
+
+    let temp = newRoot.left;
+
+    newRoot.left = pivot;
+    pivot.right = temp;
+
+    pivot.height =
+      1 + Math.max(this.getHeight(pivot.right), this.getHeight(pivot.left));
+    newRoot.height =
+      1 + Math.max(this.getHeight(newRoot.right), this.getHeight(newRoot.left));
+
+    return newRoot;
+  }
+
+  //IsBalanced method to check if tree is balanced
+  isBalanced(node = this.root) {
+    if (!node) {
+      return true;
+    }
+
+    const balanceFactor = this.getBalanceFactor(node);
+    if (balanceFactor > 1 || balanceFactor < -1) {
+      return false;
+    }
+
+    return this.isBalanced(node.left) && this.isBalanced(node.right);
+  }
+
+  //Rebalance method to rebuild tree from scratch
+  rebalance() {
+    const sortedValues = this.DFSInOrder();
+
+    this.root = this._buildBalancedTree(
+      sortedValues,
+      0,
+      sortedValues.length - 1
+    );
+  }
+
+  _buildBalancedTree(arr, start, end) {
+    if (start > end) {
+      return null;
+    }
+
+    const mid = Math.floor((start + end) / 2);
+    const node = new Node(arr[mid]);
+
+    node.left = this._buildBalancedTree(arr, start, mid - 1);
+    node.right = this._buildBalancedTree(arr, mid + 1, end);
+
+    node.height =
+      1 + Math.max(this.getHeight(node.left), this.getHeight(node.right));
+
+    return node;
   }
 }

@@ -29,3 +29,17 @@ console.log("DFS Post-order:", tree.DFSPostOrder());
 
 //DFSInOrder
 console.log("DFS In-order:", tree.DFSInOrder());
+
+//Get height of the nodes
+console.log("Height of node:", tree.root.height);
+
+//Testing the AVLTree
+const avlTree = new BinarySearchTree();
+avlTree.insert(10);
+avlTree.insert(20);
+avlTree.insert(30);
+avlTree.insert(40);
+avlTree.insert(50);
+
+console.log("Final Tree Height:", avlTree.root.height);
+console.log("In-order traversal:", avlTree.DFSInOrder());
